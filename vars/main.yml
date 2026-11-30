@@ -72,3 +72,16 @@ samba_users:
   - name: yabe_staff
     group: staff
     password: "{{ vault_samba_staff }}"
+
+#----------CA-----------
+ca_root_dir: "/etc/pki/rootca"
+ca_root_key: "/etc/pki/rootca/private/root.key"
+ca_root_cert: "/etc/pki/rootca/certs/root.crt"
+ca_intermediate_key: "/etc/pki/rootca/private/intermediate.key"
+ca_intermediate_cert: "/etc/pki/rootca/certs/intermediate.crt"
+ca_step_dir: "/etc/step-ca"
+ca_domain: "ca.yabe.corp"
+ca_port: 9000
+ca_allowed_network: "10.30.0.0/16"
+ca_provisioner: "admin"
+ca_name: "Yabe Internal CA"

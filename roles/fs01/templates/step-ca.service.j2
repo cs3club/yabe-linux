@@ -1,0 +1,14 @@
+[Unit]
+Description=Step CA
+After=network.target
+
+[Service]
+User=step
+Group=step
+ExecStart=/usr/local/bin/step-ca {{ ca_step_dir }}/config/ca.json --password-file={{ ca_step_dir }}/password
+Environment=STEPPATH={{ ca_step_dir }}
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

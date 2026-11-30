@@ -1,0 +1,108 @@
+---
+- name: Check if step-ca is installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/step-ca
+  register: stepca_binary
+
+- name: Download step-ca binary
+  ansible.builtin.get_url:
+    url: "https://github.com/smallstep/certificates/releases/latest/download/step-ca_linux_amd64.tar.gz"
+    dest: /tmp/step-ca.tar.gz
+    mode: '0644'
+  when: not stepca_binary.stat.exists
+
+- name: Extract step-ca binary
+  ansible.builtin.unarchive:
+    src: /tmp/step-ca.tar.gz
+    dest: /tmp/
+    remote_src: true
+  when: not stepca_binary.stat.exists
+
+- name: Install step-ca binary
+  ansible.builtin.copy:
+    src: /tmp/step-ca_linux_amd64/step-ca
+    dest: /usr/local/bin/step-ca
+    mode: '0755'
+    remote_src: true
+  when: not stepca_binary.stat.exists
+
+- name: Check if step CLI is installed
+  ansible.builtin.stat:
+    path: /usr/local/bin/step
+  register: step_binary
+
+- name: Download step CLI binary
+  ansible.builtin.get_url:
+    url: "https://github.com/smallstep/cli/releases/latest/download/step_linux_amd64.tar.gz"
+    dest: /tmp/step-cli.tar.gz
+    mode: '0644'
+  when: not step_binary.stat.exists
+
+- name: Extract step CLI binary
+  ansible.builtin.unarchive:
+    src: /tmp/step-cli.tar.gz
+    dest: /tmp/
+    remote_src: true
+  when: not step_binary.stat.exists
+
+- name: Install step CLI binary
+  ansible.builtin.copy:
+    src: /tmp/step_linux_amd64/bin/step
+    dest: /usr/local/bin/step
+    mode: '0755'
+    remote_src: true
+  when: not step_binary.stat.exists
+
+- name: Create step-ca service user
+  ansible.builtin.user:
+    name: step
+    system: true
+    shell: /sbin/nologin
+    home: "{{ ca_step_dir }}"
+    create_home: true
+    state: present
+
+- name: Create step-ca config directory
+  ansible.builtin.file:
+    path: "{{ ca_step_dir }}"
+    state: directory
+    owner: step
+    group: step
+    mode: '0700'
+
+- name: Check if Step CA is initialized
+  ansible.builtin.stat:
+    path: "{{ ca_step_dir }}/config/ca.json"
+  register: stepca_config
+
+- name: Write Step CA password to temp file
+  ansible.builtin.copy:
+    content: "{{ vault_ca_step_passphrase }}"
+    dest: /tmp/.ca_pass
+    mode: '0600'
+  no_log: true
+  when: not stepca_config.stat.exists
+
+- name: Initialize Step CA
+  ansible.builtin.command: >
+    /usr/local/bin/step ca init
+    --name="{{ ca_name }}"
+    --dns="{{ ca_domain }}"
+    --address=":{{ ca_port }}"
+    --provisioner="{{ ca_provisioner }}"
+    --root="{{ ca_root_cert }}"
+    --key="{{ ca_root_key }}"
+    --key-password-file=/tmp/.ca_pass
+    --password-file=/tmp/.ca_pass
+    --deployment-type=standalone
+    --acme
+  environment:
+    STEPPATH: "{{ ca_step_dir }}"
+  when: not stepca_config.stat.exists
+  no_log: true
+
+- name: Remove Step CA password temp file
+  ansible.builtin.file:
+    path: /tmp/.ca_pass
+    state: absent
+  when: not stepca_config.stat.exists
