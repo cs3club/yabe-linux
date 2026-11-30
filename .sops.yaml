@@ -1,0 +1,3 @@
+creation_rules:
+  - path_regex: vars/secrets\.sops\.yml$
+    age: age1lma6nlfyz5kscta737sa396l4qd56qjm84y0swzhv4rqelgfhdtqdk7tjr

@@ -16,10 +16,11 @@
 - name: FS01 file server and CA infrastructure
   hosts: fs01
   become: true
+  environment:
+    SOPS_AGE_KEY_FILE: "{{ lookup('env', 'HOME') }}/.config/sops/age/keys.txt"
   gather_facts: true
   vars_files:
     - vars/main.yml
-    - vars/secrets.yml
   roles:
     - role: fs01
       tags: [fs01, infra]

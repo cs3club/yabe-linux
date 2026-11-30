@@ -1,0 +1,56 @@
+---
+- name: Write CA passphrase to temp file
+  ansible.builtin.copy:
+    content: "{{ vault_ca_root_passphrase }}"
+    dest: /tmp/.ca_pass
+    mode: '0600'
+  no_log: true
+
+- name: Check if intermediate key exists
+  ansible.builtin.stat:
+    path: "{{ ca_intermediate_key }}"
+  register: intermediate_key_stat
+
+- name: Generate intermediate CA private key
+  ansible.builtin.command: >
+    openssl genrsa -aes256
+    -passout file:/tmp/.ca_pass
+    -out {{ ca_intermediate_key }} 4096
+  when: not intermediate_key_stat.stat.exists
+
+- name: Set intermediate key permissions
+  ansible.builtin.file:
+    path: "{{ ca_intermediate_key }}"
+    mode: '0400'
+    owner: root
+    group: root
+
+- name: Check if intermediate cert exists
+  ansible.builtin.stat:
+    path: "{{ ca_intermediate_cert }}"
+  register: intermediate_cert_stat
+
+- name: Generate intermediate CA CSR
+  ansible.builtin.command: >
+    openssl req -new -sha256
+    -key {{ ca_intermediate_key }}
+    -passin file:/tmp/.ca_pass
+    -out {{ ca_root_dir }}/intermediate.csr
+    -subj "/CN={{ ca_name }} Intermediate/O=Yabe/C=US"
+  when: not intermediate_cert_stat.stat.exists
+
+- name: Sign intermediate cert with root CA
+  ansible.builtin.command: >
+    openssl x509 -req -days 1825 -sha256
+    -in {{ ca_root_dir }}/intermediate.csr
+    -CA {{ ca_root_cert }}
+    -CAkey {{ ca_root_key }}
+    -passin file:/tmp/.ca_pass
+    -CAcreateserial
+    -out {{ ca_intermediate_cert }}
+  when: not intermediate_cert_stat.stat.exists
+
+- name: Remove CA passphrase temp file
+  ansible.builtin.file:
+    path: /tmp/.ca_pass
+    state: absent

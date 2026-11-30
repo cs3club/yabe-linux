@@ -1,0 +1,25 @@
+---
+- name: Deploy Step CA password file
+  ansible.builtin.copy:
+    content: "{{ vault_ca_step_passphrase }}"
+    dest: "{{ ca_step_dir }}/password"
+    owner: step
+    group: step
+    mode: '0600'
+  no_log: true
+
+- name: Deploy Step CA systemd unit
+  ansible.builtin.template:
+    src: step-ca.service.j2
+    dest: /etc/systemd/system/step-ca.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart Step CA
+
+- name: Enable and start Step CA
+  ansible.builtin.systemd:
+    name: step-ca
+    state: started
+    enabled: true
+    daemon_reload: true

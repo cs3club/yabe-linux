@@ -7,15 +7,30 @@
 
 - ansible.builtin.import_tasks: nfs_infrastructure.yml
   tags: [nfs, infra]
-  
+
 - ansible.builtin.import_tasks: nfs_users.yml
   tags: [nfs, infra, users]
 
 - ansible.builtin.import_tasks: vsftpd_infrastructure.yml
   tags: [vsftpd, infra]
-  
+
 - ansible.builtin.import_tasks: vsftpd_users.yml
   tags: [vsftpd, infra, users]
 
 - ansible.builtin.import_tasks: vsftpd_offboarding.yml
   tags: [vsftpd, infra, users]
+
+- ansible.builtin.import_tasks: ca_root.yml
+  tags: [ca, infra]
+
+- ansible.builtin.import_tasks: ca_intermediate.yml
+  tags: [ca, infra]
+
+- ansible.builtin.import_tasks: ca_stepca.yml
+  tags: [ca, infra]
+
+- ansible.builtin.import_tasks: ca_service.yml
+  tags: [ca, infra]
+
+- ansible.builtin.import_tasks: ca_firewall.yml
+  tags: [ca, infra]

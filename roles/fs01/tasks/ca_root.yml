@@ -1,0 +1,60 @@
+---
+- name: Create root CA directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ ca_root_dir }}", mode: '0755' }
+    - { path: "{{ ca_root_dir }}/private", mode: '0700' }
+    - { path: "{{ ca_root_dir }}/certs", mode: '0755' }
+
+- name: Check if root CA key exists
+  ansible.builtin.stat:
+    path: "{{ ca_root_key }}"
+  register: root_key_stat
+
+- name: Write CA passphrase to temp file
+  ansible.builtin.copy:
+    content: "{{ vault_ca_root_passphrase }}"
+    dest: /tmp/.ca_pass
+    mode: '0600'
+  no_log: true
+  when: not root_key_stat.stat.exists
+
+- name: Generate root CA private key
+  ansible.builtin.command: >
+    openssl genrsa -aes256
+    -passout file:/tmp/.ca_pass
+    -out {{ ca_root_key }} 4096
+  when: not root_key_stat.stat.exists
+
+- name: Remove CA passphrase temp file
+  ansible.builtin.file:
+    path: /tmp/.ca_pass
+    state: absent
+  when: not root_key_stat.stat.exists
+
+- name: Set root key permissions
+  ansible.builtin.file:
+    path: "{{ ca_root_key }}"
+    mode: '0400'
+    owner: root
+    group: root
+
+- name: Check if root CA cert exists
+  ansible.builtin.stat:
+    path: "{{ ca_root_cert }}"
+  register: root_cert_stat
+
+- name: Generate root CA certificate
+  ansible.builtin.command: >
+    openssl req -x509 -new -sha256 -days 3650
+    -key {{ ca_root_key }}
+    -passin pass:{{ vault_ca_root_passphrase }}
+    -out {{ ca_root_cert }}
+    -subj "/CN={{ ca_name }}/O=Yabe/C=US"
+  when: not root_cert_stat.stat.exists
+  no_log: true

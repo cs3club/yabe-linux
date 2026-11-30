@@ -1,0 +1,8 @@
+---
+# Restrict Step CA port to internal network only
+- name: Open Step CA port for internal network only
+  ansible.builtin.firewalld:
+    rich_rule: "rule family='ipv4' source address='{{ ca_allowed_network }}' port port='{{ ca_port }}' protocol='tcp' accept"
+    permanent: true
+    state: enabled
+    immediate: true
